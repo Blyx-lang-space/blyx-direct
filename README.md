@@ -1,0 +1,89 @@
+<img src="assets/blyx.png" alt="Blyx" width="72">
+
+# Blyx Direct
+
+Blyx Direct is the self-hosted native compiler for the Blyx programming language. It reads one or more `.blyx` files and writes a standalone executable for Windows x64 or Linux x64. Its scanner, parser, type checker, x86-64 code generator, executable writer and native runtime are written in Blyx. [Read the compiler](compiler.blyx) · [Download the release](https://github.com/Rahulchaube1/blyx-direct/releases/latest) · [Blyx language project](https://github.com/Rahulchaube1/blyxxxx)
+
+## Compile your first program
+
+Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/SHA256SUMS)
+
+The first example reads a temperature in tenths of a degree. Integer division turns `235` into `23`, and a Unicode escape supplies the degree sign. [Example source](examples/annotated_readings.blyx)
+
+```blyx
+fn whole_degrees(tenths: i64) -> i64 {
+    return tenths / 10;
+}
+
+fn main() {
+    print!(whole_degrees(235));
+    println!(" \u{00B0}C");
+}
+```
+
+**Linux x64**
+
+```sh
+./blyxc check examples/annotated_readings.blyx
+./blyxc build examples/annotated_readings.blyx -o reading
+./reading
+```
+
+**Windows x64, in PowerShell**
+
+```powershell
+.\blyxc.exe check examples/annotated_readings.blyx
+.\blyxc.exe build examples/annotated_readings.blyx -o reading.exe
+.\reading.exe
+```
+
+Both print `23 °C`. Each build creates a new file, so give the output a fresh name when you repeat a build.
+
+## Work across files
+
+The second example defines `label` in one file and calls it in another. Supply both files in either order. The compiler checks their signatures together. [Entry point](examples/reading-labels/main.blyx) · [Label function](examples/reading-labels/labels.blyx)
+
+```sh
+./blyxc build examples/reading-labels/main.blyx examples/reading-labels/labels.blyx -o readings
+./readings
+```
+
+```text
+Log the reading
+Review the change
+```
+
+## Language coverage
+
+Direct 0.2.0 supports checked signed 64-bit arithmetic, booleans, UTF-8 strings, named functions, recursion, mutable bindings, scoped blocks, loops and conditionals. Diagnostics identify the input file by position and report the line and column. The compiler accepts up to 128 input files, 256 KiB of combined source and 1,024 functions. Floating-point arrays and machine-learning packages currently use the wider Blyx numerical toolchain. [Native language guide](https://doc.blyx-lang.space/guide/native-builds) · [Blyx playground](https://www.blyx-lang.space/play)
+
+## Rebuild the compiler from its own source
+
+The release archive contains both `compiler.blyx` and the native compiler that builds it. Run these commands inside a freshly extracted Linux archive.
+
+```sh
+./blyxc build compiler.blyx -o next
+./next build compiler.blyx -o again
+cmp blyxc next && cmp next again
+```
+
+On Windows, use `.\blyxc.exe` and `.\next.exe` for the two builds, choose `next.exe` and `again.exe` as the outputs, and compare with `Get-FileHash .\blyxc.exe, .\next.exe, .\again.exe`.
+
+This repository starts with the compiler source from the original Blyx Direct 0.2.0 release. Its two platform archives and two desktop editor packages have the same bytes as that release. CI starts one version earlier with a checksum-pinned Direct 0.1.0 executable, rebuilds three generations with an empty `PATH`, compares the last two and runs the example and regression programs. The historical first bootstrap seed used Rust. [Original source revision](https://github.com/Rahulchaube1/blyxxxx/blob/152a782a65bb42a8a4876067d412a8008dff9044/compiler/blyxc/bootstrap/compiler.blyx) · [CI workflow](.github/workflows/self-host.yml) · [Compiler measurements](https://www.blyx-lang.space/articles/direct-compiler-02)
+
+## Install and contribute
+
+The desktop editor bundles the native compiler for each supported platform. Blyx Nest lists the command-line installers. To report an unexpected result, include the smallest program that shows it, your operating system, the output of `blyxc --version`, and what you expected. [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=RahulChaube.blyx-direct) · [Open VSX](https://open-vsx.org/extension/RahulChaube/blyx-direct) · [Blyx Nest](https://nest.blyx-lang.space/tools/blyxc_direct.html) · [Compiler issues](https://github.com/Rahulchaube1/blyx-direct/issues)
+
+<!-- blyx-repository-traffic -->
+## Repository traffic
+
+The chart shows visits and clones reported by GitHub for this repository. Open it to see the reporting period and how the counts are collected.
+
+[![GitHub traffic for Blyx Direct](https://raw.githubusercontent.com/Rahulchaube1/blyxxxx/refs/heads/codex/github-traffic/cards/blyx-direct.svg)](https://github.com/Rahulchaube1/blyxxxx/blob/codex/github-traffic/README.md#blyx-direct)
+
+## License and maintainer
+
+Blyx Direct is available under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option.
+
+Rahul Chaube created Blyx. Sponsorship supports compiler development, package testing and the open handbook. [Rahul on GitHub](https://github.com/Rahulchaube1) · [Rahul on LinkedIn](https://www.linkedin.com/in/rahulchaube1) · [GitHub Sponsors](https://github.com/sponsors/Rahulchaube1) · [Buy Me a Coffee](https://buymeacoffee.com/rahulchaube)

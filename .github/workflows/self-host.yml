@@ -1,0 +1,95 @@
+name: Rebuild Blyx Direct
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  self-host:
+    name: Self-host and run examples on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            archive: blyxc-direct-linux-x86_64.tar.gz
+            seed_sha256: e6feca9ad3f27542de9fc350553edb2a2e9d8ef431ca74264ac1ff32b8a5f9a1
+            suffix: ''
+          - os: windows-latest
+            archive: blyxc-direct-windows-x86_64.zip
+            seed_sha256: c510301a3cb0745b9c10055d9e3eaf1ed13e0bc24d9ef363e150afdaad6f9d90
+            suffix: '.exe'
+    defaults:
+      run:
+        shell: bash
+    env:
+      SUFFIX: ${{ matrix.suffix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the published Direct 0.1.0 bootstrap compiler
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          EXPECTED_SHA: ${{ matrix.seed_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/seed
+          cd build/seed
+          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyxxxx/releases/download/direct-v0.1.0/$ARCHIVE"
+          printf '%s  %s\n' "$EXPECTED_SHA" "$ARCHIVE" | sha256sum --check --strict
+          if [[ "$SUFFIX" == ".exe" ]]; then
+            unzip -q "$ARCHIVE" blyxc.exe
+          else
+            tar -xzf "$ARCHIVE" blyxc
+          fi
+      - name: Compile three generations with an empty PATH
+        run: |
+          set -euo pipefail
+          PATH='' "build/seed/blyxc$SUFFIX" build compiler.blyx -o "build/first$SUFFIX"
+          PATH='' "build/first$SUFFIX" build compiler.blyx -o "build/second$SUFFIX"
+          PATH='' "build/second$SUFFIX" build compiler.blyx -o "build/third$SUFFIX"
+          cmp "build/second$SUFFIX" "build/third$SUFFIX"
+          sha256sum "build/third$SUFFIX"
+          PATH='' "build/third$SUFFIX" --version
+      - name: Compile and run the examples and regression programs
+        run: |
+          set -euo pipefail
+          compiler="build/third$SUFFIX"
+          compile_and_compare() {
+            local name="$1" expected="$2"
+            shift 2
+            PATH='' "$compiler" check "$@"
+            PATH='' "$compiler" build "$@" -o "build/$name$SUFFIX"
+            PATH='' "build/$name$SUFFIX" > "build/$name.out"
+            cmp "$expected" "build/$name.out"
+          }
+          main=examples/reading-labels/main.blyx
+          labels=examples/reading-labels/labels.blyx
+          compile_and_compare readings tests/expected/reading-labels.txt "$main" "$labels"
+          compile_and_compare reversed tests/expected/reading-labels.txt "$labels" "$main"
+          compile_and_compare temperature tests/expected/annotated_readings.txt examples/annotated_readings.blyx
+          for name in scoped-types function-buckets instruction-widths; do
+            compile_and_compare "$name" "tests/expected/$name.txt" "tests/$name.blyx"
+          done
+          compile_and_compare escapes tests/expected/string_escapes.bin tests/string_escapes.blyx
+          PATH='' "$compiler" build tests/binary-input.blyx -o "build/echo$SUFFIX"
+          printf '\000A\377B' > build/input.bin
+          PATH='' "build/echo$SUFFIX" < build/input.bin > build/echo.out
+          cmp build/input.bin build/echo.out
+          printf 'abcd' > build/first-input.bin
+          printf 'ab\000A\377B' > build/switched.expected
+          PATH='' "build/echo$SUFFIX" build/first-input.bin build/absent.bin build/input.bin > build/switched.out
+          cmp build/switched.expected build/switched.out
+          printf 'fn main() { missing(); }\n' > build/invalid.blyx
+          if PATH='' "$compiler" build build/invalid.blyx -o "build/invalid$SUFFIX" 2> build/diagnostic; then
+            exit 1
+          fi
+          grep -F 'unknown function' build/diagnostic
+          test ! -e "build/invalid$SUFFIX"
