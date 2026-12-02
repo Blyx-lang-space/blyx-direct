@@ -1,0 +1,4 @@
+ready: true
+channel: 10
+reading: 300
+ready after toggle: false

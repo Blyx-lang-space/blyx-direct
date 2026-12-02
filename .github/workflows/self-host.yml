@@ -2,6 +2,7 @@ name: Rebuild Blyx Direct
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -19,11 +20,11 @@ jobs:
         include:
           - os: ubuntu-latest
             archive: blyxc-direct-linux-x86_64.tar.gz
-            seed_sha256: e6feca9ad3f27542de9fc350553edb2a2e9d8ef431ca74264ac1ff32b8a5f9a1
+            seed_sha256: 4a89f10fdce9b3ce6f981fea9fe810b23e55a1f5264537ab82a25c39ad25567d
             suffix: ''
           - os: windows-latest
             archive: blyxc-direct-windows-x86_64.zip
-            seed_sha256: c510301a3cb0745b9c10055d9e3eaf1ed13e0bc24d9ef363e150afdaad6f9d90
+            seed_sha256: c6ea01744f8e78f7380b4306db3a7e53059072c0619594d0f87c99e3534496ac
             suffix: '.exe'
     defaults:
       run:
@@ -34,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download the published Direct 0.1.0 bootstrap compiler
+      - name: Download the published Direct 0.2.0 bootstrap compiler
         env:
           ARCHIVE: ${{ matrix.archive }}
           EXPECTED_SHA: ${{ matrix.seed_sha256 }}
@@ -42,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/seed
           cd build/seed
-          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyxxxx/releases/download/direct-v0.1.0/$ARCHIVE"
+          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/$ARCHIVE"
           printf '%s  %s\n' "$EXPECTED_SHA" "$ARCHIVE" | sha256sum --check --strict
           if [[ "$SUFFIX" == ".exe" ]]; then
             unzip -q "$ARCHIVE" blyxc.exe
@@ -75,7 +76,8 @@ jobs:
           compile_and_compare readings tests/expected/reading-labels.txt "$main" "$labels"
           compile_and_compare reversed tests/expected/reading-labels.txt "$labels" "$main"
           compile_and_compare temperature tests/expected/annotated_readings.txt examples/annotated_readings.blyx
-          for name in scoped-types function-buckets instruction-widths; do
+          compile_and_compare packed-reading tests/expected/packed-reading.txt examples/packed-reading.blyx
+          for name in scoped-types function-buckets instruction-widths integer-bits; do
             compile_and_compare "$name" "tests/expected/$name.txt" "tests/$name.blyx"
           done
           compile_and_compare escapes tests/expected/string_escapes.bin tests/string_escapes.blyx
@@ -93,3 +95,58 @@ jobs:
           fi
           grep -F 'unknown function' build/diagnostic
           test ! -e "build/invalid$SUFFIX"
+          printf 'fn main(){ println!(7 >> 64); }\n' > build/shift.blyx
+          PATH='' "$compiler" build build/shift.blyx -o "build/shift$SUFFIX"
+          result=0
+          PATH='' "build/shift$SUFFIX" > build/shift.out || result=$?
+          test "$result" -eq 4
+          test ! -s build/shift.out
+          printf 'fn main(){ println!(0b102); }\n' > build/digit.blyx
+          if PATH='' "$compiler" check build/digit.blyx 2>build/diagnostic; then exit 1; fi
+          grep -F 'invalid digit or suffix in integer literal' build/diagnostic
+      - name: Compare the release archive with the independently rebuilt compiler
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          test "$(PATH='' "build/third$SUFFIX" --version)" = "blyxc direct ${GITHUB_REF_NAME#v}"
+          mkdir -p build/canonical
+          cd build/canonical
+          base="https://github.com/Rahulchaube1/blyxxxx/releases/download/direct-$GITHUB_REF_NAME"
+          curl -fLsS --retry 3 "$base/$ARCHIVE" -o "$ARCHIVE"
+          curl -fLsS --retry 3 "$base/SHA256SUMS" -o SHA256SUMS
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+          if [[ "$SUFFIX" == ".exe" ]]; then
+            unzip -q "$ARCHIVE" blyxc.exe compiler.blyx examples/packed-reading.blyx
+          else
+            tar -xzf "$ARCHIVE" blyxc compiler.blyx examples/packed-reading.blyx
+          fi
+          cmp "blyxc$SUFFIX" "../third$SUFFIX"
+          cmp compiler.blyx ../../compiler.blyx
+          cmp examples/packed-reading.blyx ../../examples/packed-reading.blyx
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: self-host
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the verified compilers and their matching editor packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cd dist
+          version="${GITHUB_REF_NAME#v}"
+          base="https://github.com/Rahulchaube1/blyxxxx/releases/download/direct-$GITHUB_REF_NAME"
+          for asset in SHA256SUMS blyxc-direct-linux-x86_64.tar.gz blyxc-direct-windows-x86_64.zip \
+              "blyx-direct-$version-linux-x64.vsix" "blyx-direct-$version-win32-x64.vsix"; do
+            curl -fLsS --retry 3 "$base/$asset" -o "$asset"
+          done
+          sha256sum --check --strict SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Blyx Direct $version" \
+            --notes "Native self-hosted compiler for Windows x64 and Linux x64. This release adds bitwise and shift operators, grouped and radix integer literals, and a runnable packed sensor reading example. The CI rebuilt each native compiler independently and matched its bytes to the archive being published." \
+            SHA256SUMS *.tar.gz *.zip *.vsix

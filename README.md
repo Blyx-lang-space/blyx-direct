@@ -6,7 +6,7 @@ Blyx Direct is the self-hosted native compiler for the Blyx programming language
 
 ## Compile your first program
 
-Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/SHA256SUMS)
+Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.3.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.3.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.3.0/SHA256SUMS)
 
 The first example reads a temperature in tenths of a degree. Integer division turns `235` into `23`, and a Unicode escape supplies the degree sign. [Example source](examples/annotated_readings.blyx)
 
@@ -55,7 +55,9 @@ Review the change
 
 ## Language coverage
 
-Direct 0.2.0 supports checked signed 64-bit arithmetic, booleans, UTF-8 strings, named functions, recursion, mutable bindings, scoped blocks, loops and conditionals. Diagnostics identify the input file by position and report the line and column. The compiler accepts up to 128 input files, 256 KiB of combined source and 1,024 functions. Floating-point arrays and machine-learning packages currently use the wider Blyx numerical toolchain. [Native language guide](https://doc.blyx-lang.space/guide/native-builds) · [Blyx playground](https://www.blyx-lang.space/play)
+Direct 0.3.0 supports checked signed 64-bit arithmetic, booleans, UTF-8 strings, named functions, recursion, mutable bindings, scoped blocks, loops and conditionals. Diagnostics identify the input file by position and report the line and column. The compiler accepts up to 128 input files, 256 KiB of combined source and 1,024 functions. Floating-point arrays and machine-learning packages currently use the wider Blyx numerical toolchain. [Native language guide](https://doc.blyx-lang.space/guide/native-builds) · [Blyx playground](https://www.blyx-lang.space/play)
+
+Use binary, octal and hexadecimal literal prefixes (`0b`, `0o`, `0x`), underscore grouping and the optional `i64` suffix for word layouts. The operators `&`, `|` and `^` combine flags. The operators `<<` and `>>` accept counts from 0 through 63. Left shifts discard high bits and right shifts preserve the sign. A count outside that range exits with status 4. The packed-reading example uses these operations to recover channel 10 and reading 300 from a single word. [Run the packed-reading example](examples/packed-reading.blyx)
 
 ## Rebuild the compiler from its own source
 
@@ -69,7 +71,7 @@ cmp blyxc next && cmp next again
 
 On Windows, use `.\blyxc.exe` and `.\next.exe` for the two builds, choose `next.exe` and `again.exe` as the outputs, and compare with `Get-FileHash .\blyxc.exe, .\next.exe, .\again.exe`.
 
-This repository starts with the compiler source from the original Blyx Direct 0.2.0 release. Its two platform archives and two desktop editor packages have the same bytes as that release. CI starts one version earlier with a checksum-pinned Direct 0.1.0 executable, rebuilds three generations with an empty `PATH`, compares the last two and runs the example and regression programs. The historical first bootstrap seed used Rust. [Original source revision](https://github.com/Rahulchaube1/blyxxxx/blob/152a782a65bb42a8a4876067d412a8008dff9044/compiler/blyxc/bootstrap/compiler.blyx) · [CI workflow](.github/workflows/self-host.yml) · [Compiler measurements](https://www.blyx-lang.space/articles/direct-compiler-02)
+CI starts with a checksum-pinned Direct 0.2.0 executable, rebuilds three generations with an empty `PATH`, compares the last two and runs the examples and regression programs. On a release tag, each target additionally verifies its rebuilt compiler byte for byte against the language project's download. Both repositories publish identical compiler archives and matching desktop editor packages. The historical first bootstrap seed used Rust. [CI workflow](.github/workflows/self-host.yml) · [Language project release](https://github.com/Rahulchaube1/blyxxxx/releases/tag/direct-v0.3.0)
 
 ## Install and contribute
 
