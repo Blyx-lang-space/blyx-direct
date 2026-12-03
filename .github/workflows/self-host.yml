@@ -20,11 +20,11 @@ jobs:
         include:
           - os: ubuntu-latest
             archive: blyxc-direct-linux-x86_64.tar.gz
-            seed_sha256: 4a89f10fdce9b3ce6f981fea9fe810b23e55a1f5264537ab82a25c39ad25567d
+            seed_sha256: 7c1e4cd3ea9fc759b7292105f47094b7d6ea3fa1d271224af09ab6339560f8a5
             suffix: ''
           - os: windows-latest
             archive: blyxc-direct-windows-x86_64.zip
-            seed_sha256: c6ea01744f8e78f7380b4306db3a7e53059072c0619594d0f87c99e3534496ac
+            seed_sha256: e992708ee549b0d13ef2692b064361c910e9603c85920c80e3a308b55a256186
             suffix: '.exe'
     defaults:
       run:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download the published Direct 0.2.0 bootstrap compiler
+      - name: Download the published Direct 0.3.0 bootstrap compiler
         env:
           ARCHIVE: ${{ matrix.archive }}
           EXPECTED_SHA: ${{ matrix.seed_sha256 }}
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/seed
           cd build/seed
-          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.2.0/$ARCHIVE"
+          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.3.0/$ARCHIVE"
           printf '%s  %s\n' "$EXPECTED_SHA" "$ARCHIVE" | sha256sum --check --strict
           if [[ "$SUFFIX" == ".exe" ]]; then
             unzip -q "$ARCHIVE" blyxc.exe
@@ -77,7 +77,8 @@ jobs:
           compile_and_compare reversed tests/expected/reading-labels.txt "$labels" "$main"
           compile_and_compare temperature tests/expected/annotated_readings.txt examples/annotated_readings.blyx
           compile_and_compare packed-reading tests/expected/packed-reading.txt examples/packed-reading.blyx
-          for name in scoped-types function-buckets instruction-widths integer-bits; do
+          compile_and_compare status-policy tests/expected/status-policy.txt examples/status-policy.blyx
+          for name in scoped-types function-buckets instruction-widths integer-bits binding-scopes match-values; do
             compile_and_compare "$name" "tests/expected/$name.txt" "tests/$name.blyx"
           done
           compile_and_compare escapes tests/expected/string_escapes.bin tests/string_escapes.blyx
@@ -118,13 +119,14 @@ jobs:
           curl -fLsS --retry 3 "$base/SHA256SUMS" -o SHA256SUMS
           sha256sum --check --strict --ignore-missing SHA256SUMS
           if [[ "$SUFFIX" == ".exe" ]]; then
-            unzip -q "$ARCHIVE" blyxc.exe compiler.blyx examples/packed-reading.blyx
+            unzip -q "$ARCHIVE" blyxc.exe compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx
           else
-            tar -xzf "$ARCHIVE" blyxc compiler.blyx examples/packed-reading.blyx
+            tar -xzf "$ARCHIVE" blyxc compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx
           fi
           cmp "blyxc$SUFFIX" "../third$SUFFIX"
           cmp compiler.blyx ../../compiler.blyx
           cmp examples/packed-reading.blyx ../../examples/packed-reading.blyx
+          cmp examples/status-policy.blyx ../../examples/status-policy.blyx
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -148,5 +150,5 @@ jobs:
           done
           sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Blyx Direct $version" \
-            --notes "Native self-hosted compiler for Windows x64 and Linux x64. This release adds bitwise and shift operators, grouped and radix integer literals, and a runnable packed sensor reading example. The CI rebuilt each native compiler independently and matched its bytes to the archive being published." \
+            --notes "Native self-hosted compiler for Windows x64 and Linux x64. This release adds typed match expressions, indexed local name lookup and a runnable status-policy example. The CI rebuilt each native compiler independently and matched its bytes to the archive being published." \
             SHA256SUMS *.tar.gz *.zip *.vsix
