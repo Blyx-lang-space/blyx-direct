@@ -20,11 +20,11 @@ jobs:
         include:
           - os: ubuntu-latest
             archive: blyxc-direct-linux-x86_64.tar.gz
-            seed_sha256: 5a7eb602e8ebc905d396947978656d160a04869797d7fa9cafd54047ec67e069
+            seed_sha256: 43a9527477e586d44239ed3d7b682a7f9fa173c0612798b5b613d8f000147f34
             suffix: ''
           - os: windows-latest
             archive: blyxc-direct-windows-x86_64.zip
-            seed_sha256: 176509c7b4995da5c83886f175ab4358a2130eb4470d4a985205f2932d9850e0
+            seed_sha256: 345cddcbf43e9e6184e639fb72fbfd4250099da36b349ba6abc2c19c776672f0
             suffix: '.exe'
     defaults:
       run:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download the published Direct 0.4.0 bootstrap compiler
+      - name: Download the published Direct 0.5.0 bootstrap compiler
         env:
           ARCHIVE: ${{ matrix.archive }}
           EXPECTED_SHA: ${{ matrix.seed_sha256 }}
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/seed
           cd build/seed
-          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.4.0/$ARCHIVE"
+          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.5.0/$ARCHIVE"
           printf '%s  %s\n' "$EXPECTED_SHA" "$ARCHIVE" | sha256sum --check --strict
           if [[ "$SUFFIX" == ".exe" ]]; then
             unzip -q "$ARCHIVE" blyxc.exe
@@ -79,6 +79,8 @@ jobs:
           compile_and_compare packed-reading tests/expected/packed-reading.txt examples/packed-reading.blyx
           compile_and_compare status-policy tests/expected/status-policy.txt examples/status-policy.blyx
           compile_and_compare range-windows tests/expected/range-windows.txt examples/range-windows.blyx
+          compile_and_compare branch-count tests/expected/branch-count.txt examples/branch-count.blyx
+          python tests/test-direct-codegen.py "build/seed/blyxc$SUFFIX" "$compiler"
           for name in scoped-types function-buckets instruction-widths integer-bits binding-scopes match-values range-control; do
             compile_and_compare "$name" "tests/expected/$name.txt" "tests/$name.blyx"
           done
@@ -120,15 +122,16 @@ jobs:
           curl -fLsS --retry 3 "$base/SHA256SUMS" -o SHA256SUMS
           sha256sum --check --strict --ignore-missing SHA256SUMS
           if [[ "$SUFFIX" == ".exe" ]]; then
-            unzip -q "$ARCHIVE" blyxc.exe compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx examples/range-windows.blyx
+            unzip -q "$ARCHIVE" blyxc.exe compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx examples/range-windows.blyx examples/branch-count.blyx
           else
-            tar -xzf "$ARCHIVE" blyxc compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx examples/range-windows.blyx
+            tar -xzf "$ARCHIVE" blyxc compiler.blyx examples/packed-reading.blyx examples/status-policy.blyx examples/range-windows.blyx examples/branch-count.blyx
           fi
           cmp "blyxc$SUFFIX" "../third$SUFFIX"
           cmp compiler.blyx ../../compiler.blyx
           cmp examples/packed-reading.blyx ../../examples/packed-reading.blyx
           cmp examples/status-policy.blyx ../../examples/status-policy.blyx
           cmp examples/range-windows.blyx ../../examples/range-windows.blyx
+          cmp examples/branch-count.blyx ../../examples/branch-count.blyx
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -152,5 +155,5 @@ jobs:
           done
           sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Blyx Direct $version" \
-            --notes "Native self-hosted compiler for Windows x64 and Linux x64. This release adds half-open and inclusive integer for loops, stack-slot reuse across scopes and a runnable range-windows example. The CI rebuilt each native compiler independently and matched its bytes to the archive being published." \
+            --notes "Native self-hosted compiler for Windows x64 and Linux x64. Optimized integer operations, direct conditional branches and buffered file output are covered by 550 numerical or branch results, 11 traps and five stream scenarios on each supported OS. Build the branch-count example to see the optimized code in use. The CI rebuilt each native compiler independently and matched its bytes to the archive being published." \
             SHA256SUMS *.tar.gz *.zip *.vsix
