@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/seed
           cd build/seed
-          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.4.0/$ARCHIVE"
+          curl --fail --location --retry 3 --silent --show-error --output "$ARCHIVE" "https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.4.0/$ARCHIVE"
           printf '%s  %s\n' "$EXPECTED_SHA" "$ARCHIVE" | sha256sum --check --strict
           if [[ "$SUFFIX" == ".exe" ]]; then
             unzip -q "$ARCHIVE" blyxc.exe

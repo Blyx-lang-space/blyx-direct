@@ -2,11 +2,11 @@
 
 # Blyx Direct
 
-Blyx Direct is the self-hosted native compiler for the Blyx programming language. It reads one or more `.blyx` files and writes a standalone executable for Windows x64 or Linux x64. Its scanner, parser, type checker, x86-64 code generator, executable writer and native runtime are written in Blyx. [Read the compiler](compiler.blyx) · [Download the release](https://github.com/Rahulchaube1/blyx-direct/releases/latest) · [Blyx language project](https://github.com/Rahulchaube1/blyxxxx)
+Blyx Direct is the self-hosted native compiler for the Blyx programming language. It reads one or more `.blyx` files and writes a standalone executable for Windows x64 or Linux x64. Its scanner, parser, type checker, x86-64 code generator, executable writer and native runtime are written in Blyx. [Read the compiler](compiler.blyx) · [Download the release](https://github.com/Blyx-lang-space/blyx-direct/releases/latest) · [Blyx language project](https://github.com/Rahulchaube1/blyxxxx)
 
 ## Compile your first program
 
-Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/SHA256SUMS)
+Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.5.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.5.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Blyx-lang-space/blyx-direct/releases/download/v0.5.0/SHA256SUMS)
 
 The first example reads a temperature in tenths of a degree. Integer division turns `235` into `23`, and a Unicode escape supplies the degree sign. [Example source](examples/annotated_readings.blyx)
 
@@ -124,7 +124,7 @@ CI starts with a checksum-pinned Direct 0.4.0 executable, rebuilds three generat
 
 ## Install and contribute
 
-The desktop editor bundles the native compiler for each supported platform. Blyx Nest lists the command-line installers. To report an unexpected result, include the smallest program that shows it, your operating system, the output of `blyxc --version`, and what you expected. [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=RahulChaube.blyx-direct) · [Open VSX](https://open-vsx.org/extension/RahulChaube/blyx-direct) · [Blyx Nest](https://nest.blyx-lang.space/tools/blyxc_direct.html) · [Compiler issues](https://github.com/Rahulchaube1/blyx-direct/issues)
+The desktop editor bundles the native compiler for each supported platform. Blyx Nest lists the command-line installers. To report an unexpected result, include the smallest program that shows it, your operating system, the output of `blyxc --version`, and what you expected. [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=RahulChaube.blyx-direct) · [Open VSX](https://open-vsx.org/extension/RahulChaube/blyx-direct) · [Blyx Nest](https://nest.blyx-lang.space/tools/blyxc_direct.html) · [Compiler issues](https://github.com/Blyx-lang-space/blyx-direct/issues)
 
 <!-- blyx-repository-traffic -->
 ## Repository traffic
