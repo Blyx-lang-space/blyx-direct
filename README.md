@@ -6,7 +6,7 @@ Blyx Direct is the self-hosted native compiler for the Blyx programming language
 
 ## Compile your first program
 
-Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.4.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.4.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.4.0/SHA256SUMS)
+Download the archive for your operating system and extract it into a fresh directory. The archive includes the compiler and the examples used below. Check the archive's SHA-256 against the release's `SHA256SUMS`. [Linux x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/blyxc-direct-linux-x86_64.tar.gz) · [Windows x64](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/blyxc-direct-windows-x86_64.zip) · [Checksums](https://github.com/Rahulchaube1/blyx-direct/releases/download/v0.5.0/SHA256SUMS)
 
 The first example reads a temperature in tenths of a degree. Integer division turns `235` into `23`, and a Unicode escape supplies the degree sign. [Example source](examples/annotated_readings.blyx)
 
@@ -83,7 +83,28 @@ retry budget exhausted
 
 ## Language coverage
 
-Direct 0.4.0 supports checked signed 64-bit arithmetic, booleans, UTF-8 strings, named functions, recursion, mutable bindings, scoped blocks, loops and conditionals. Diagnostics identify the input file by position and report the line and column. The compiler accepts up to 128 input files, 256 KiB of combined source and 1,024 functions. Floating-point arrays and machine-learning packages currently use the wider Blyx numerical toolchain. [Native language guide](https://doc.blyx-lang.space/guide/native-builds) · [Blyx playground](https://www.blyx-lang.space/play)
+Direct 0.5.0 supports checked signed 64-bit arithmetic, booleans, UTF-8 strings, named functions, recursion, mutable bindings, scoped blocks, loops and conditionals. Diagnostics identify the input file by position and report the line and column. The compiler accepts up to 128 input files, 256 KiB of combined source and 1,024 functions. Floating-point arrays and machine-learning packages currently use the wider Blyx numerical toolchain. [Native language guide](https://doc.blyx-lang.space/guide/native-builds) · [Blyx playground](https://www.blyx-lang.space/play)
+
+## Iterating over signed integer ranges
+
+```blyx
+fn main() {
+    for offset in 0..4 {
+        println!(offset);
+    }
+    for mark in 9223372036854775806..=9223372036854775807 {
+        println!(mark);
+    }
+}
+```
+
+`start..end` excludes the end. `start..=end` includes it. Both evaluate the start and then the end once, before introducing the read-only loop variable. A reversed interval is empty. An inclusive interval ending at the largest signed integer terminates after printing that value. Use `break` to leave the nearest loop and `continue` to advance it.
+
+The range-windows example finds the starting offsets of four complete windows in a 16-byte input. Compile it with `blyxc build examples/range-windows.blyx -o windows` (use `windows.exe` on Windows). It prints 0, 4, 8 and 12, followed by the largest representable signed endpoint.
+
+This release also reuses space in a function's stack frame as each block goes out of scope. Temporary values from two sequential blocks can occupy the same slot. Nested blocks keep their simultaneously live values in separate slots.
+
+## Working with integer words
 
 Use binary, octal and hexadecimal literal prefixes (`0b`, `0o`, `0x`), underscore grouping and the optional `i64` suffix for word layouts. The operators `&`, `|` and `^` combine flags. The operators `<<` and `>>` accept counts from 0 through 63. Left shifts discard high bits and right shifts preserve the sign. A count outside that range exits with status 4. The packed-reading example uses these operations to recover channel 10 and reading 300 from a single word. [Run the packed-reading example](examples/packed-reading.blyx)
 
@@ -99,7 +120,7 @@ cmp blyxc next && cmp next again
 
 On Windows, use `.\blyxc.exe` and `.\next.exe` for the two builds, choose `next.exe` and `again.exe` as the outputs, and compare with `Get-FileHash .\blyxc.exe, .\next.exe, .\again.exe`.
 
-CI starts with a checksum-pinned Direct 0.3.0 executable, rebuilds three generations with an empty `PATH`, compares the last two and runs the examples and regression programs. On a release tag, each target additionally verifies its rebuilt compiler byte for byte against the language project's download. Both repositories publish identical compiler archives and matching desktop editor packages. The historical first bootstrap seed used Rust. [CI workflow](.github/workflows/self-host.yml) · [Language project release](https://github.com/Rahulchaube1/blyxxxx/releases/tag/direct-v0.4.0)
+CI starts with a checksum-pinned Direct 0.4.0 executable, rebuilds three generations with an empty `PATH`, compares the last two and runs the examples and regression programs. On a release tag, each target additionally verifies its rebuilt compiler byte for byte against the language project's download. Both repositories publish identical compiler archives and matching desktop editor packages. The historical first bootstrap seed used Rust. [CI workflow](.github/workflows/self-host.yml) · [Language project release](https://github.com/Rahulchaube1/blyxxxx/releases/tag/direct-v0.5.0)
 
 ## Install and contribute
 
